@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彭明義風格模擬器 — Tonality Simulator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .logo h1 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .logo .subtitle {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        /* API Key */
+        .api-key-section {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .api-key-input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            width: 280px;
+            transition: border-color 0.2s;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .api-key-status {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+
+        .api-key-status.active { background: var(--success); }
+
+        /* Main layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px 0;
+            min-height: calc(100vh - 140px);
+        }
+
+        .panel {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafbfc;
+        }
+
+        .panel-header h2 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .panel-body {
+            flex: 1;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Text areas */
+        .text-area {
+            width: 100%;
+            flex: 1;
+            min-height: 300px;
+            padding: 18px;
+            border: none;
+            resize: none;
+            font-size: 15px;
+            line-height: 1.8;
+            font-family: inherit;
+            color: var(--text);
+        }
+
+        .text-area:focus { outline: none; }
+
+        .text-area::placeholder { color: #94a3b8; }
+
+        .output-area {
+            padding: 18px;
+            flex: 1;
+            min-height: 300px;
+            overflow-y: auto;
+            font-size: 15px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        .output-area.empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        /* Mode selector */
+        .mode-bar {
+            display: flex;
+            gap: 4px;
+            padding: 10px 18px;
+            border-bottom: 1px solid var(--border);
+            background: #fafbfc;
+        }
+
+        .mode-btn {
+            padding: 6px 16px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .mode-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+        .mode-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Action bar */
+        .action-bar {
+            padding: 12px 18px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafbfc;
+        }
+
+        .char-count {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .submit-btn {
+            padding: 8px 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .submit-btn:hover { background: var(--primary-dark); }
+        .submit-btn:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .loading.show { display: flex; }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Similar posts */
+        .similar-posts {
+            padding: 12px 18px;
+            border-top: 1px solid var(--border);
+            background: #f0f7ff;
+        }
+
+        .similar-posts h3 {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .similar-item {
+            font-size: 12px;
+            color: var(--text-light);
+            padding: 3px 0;
+            display: flex;
+            gap: 8px;
+        }
+
+        .similar-item .score {
+            color: var(--accent);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        /* Profile drawer */
+        .profile-toggle {
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .profile-drawer {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 500px;
+            height: 100vh;
+            background: var(--card);
+            border-left: 1px solid var(--border);
+            z-index: 200;
+            overflow-y: auto;
+            box-shadow: -4px 0 20px rgba(0,0,0,0.1);
+        }
+
+        .profile-drawer.open { display: block; }
+
+        .drawer-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: var(--card);
+        }
+
+        .drawer-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+
+        .drawer-content {
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        /* Overlay */
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.3);
+            z-index: 199;
+        }
+
+        .overlay.open { display: block; }
+
+        /* Error */
+        .error-msg {
+            color: var(--error);
+            padding: 12px 18px;
+            font-size: 13px;
+            background: #fef2f2;
+            border-top: 1px solid #fecaca;
+            display: none;
+        }
+
+        .error-msg.show { display: block; }
+
+        /* Copy button */
+        .copy-btn {
+            padding: 4px 12px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            background: white;
+            font-size: 12px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .copy-btn:hover { border-color: var(--primary); }
+
+        /* Model selector */
+        .model-select {
+            padding: 6px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 12px;
+            background: white;
+            font-family: inherit;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            .api-key-input { width: 180px; }
+            .header-inner { flex-wrap: wrap; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-inner">
+            <div class="logo">
+                <div class="logo-icon">MI</div>
+                <div>
+                    <h1>彭明義風格模擬器</h1>
+                    <div class="subtitle">Tonality Simulator — 用 AI 寫出你的靈魂</div>
+                </div>
+            </div>
+            <div class="api-key-section">
+                <select class="model-select" id="modelSelect">
+                    <option value="claude-sonnet-4-5-20250929">Claude Sonnet 4.5</option>
+                    <option value="claude-opus-4-5-20251101">Claude Opus 4.5</option>
+                    <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5</option>
+                </select>
+                <input type="password" class="api-key-input" id="apiKey"
+                       placeholder="輸入 Anthropic API Key (sk-ant-...)" />
+                <div class="api-key-status" id="apiStatus"></div>
+                <button class="profile-toggle" onclick="toggleProfile()">Writing DNA</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <!-- Input Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>原始文字</h2>
+                </div>
+                <div class="mode-bar">
+                    <button class="mode-btn active" data-mode="rewrite" onclick="setMode('rewrite', this)">
+                        改寫 Rewrite
+                    </button>
+                    <button class="mode-btn" data-mode="review" onclick="setMode('review', this)">
+                        審閱 Review
+                    </button>
+                    <button class="mode-btn" data-mode="analyze" onclick="setMode('analyze', this)">
+                        分析 Analyze
+                    </button>
+                </div>
+                <div class="panel-body">
+                    <textarea class="text-area" id="inputText"
+                              placeholder="在這裡貼上或輸入你想改寫的文字...&#10;&#10;系統會搜尋你過去 436 篇文章中最相似的段落作為風格參考，&#10;然後用 Claude 改寫成你的語調。"></textarea>
+                </div>
+                <div class="action-bar">
+                    <span class="char-count" id="charCount">0 字</span>
+                    <button class="submit-btn" id="submitBtn" onclick="processText()">
+                        開始改寫
+                    </button>
+                </div>
+            </div>
+
+            <!-- Output Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>模擬結果</h2>
+                    <button class="copy-btn" onclick="copyOutput()" id="copyBtn" style="display:none">
+                        複製
+                    </button>
+                </div>
+                <div class="panel-body">
+                    <div class="loading" id="loading">
+                        <div class="spinner"></div>
+                        <span>正在用你的靈魂改寫中...</span>
+                    </div>
+                    <div class="output-area empty" id="outputArea">
+                        選擇模式，輸入文字，然後點擊按鈕開始
+                    </div>
+                    <div class="error-msg" id="errorMsg"></div>
+                </div>
+                <div class="similar-posts" id="similarPosts" style="display:none">
+                    <h3>參考的相似貼文</h3>
+                    <div id="similarList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Drawer -->
+    <div class="overlay" id="overlay" onclick="toggleProfile()"></div>
+    <div class="profile-drawer" id="profileDrawer">
+        <div class="drawer-header">
+            <h2>Writing DNA — 寫作風格 DNA</h2>
+            <button class="drawer-close" onclick="toggleProfile()">&times;</button>
+        </div>
+        <div class="drawer-content" id="drawerContent">載入中...</div>
+    </div>
+
+    <script>
+        // State
+        let currentMode = 'rewrite';
+        let profileLoaded = false;
+
+        // Elements
+        const inputText = document.getElementById('inputText');
+        const outputArea = document.getElementById('outputArea');
+        const loading = document.getElementById('loading');
+        const submitBtn = document.getElementById('submitBtn');
+        const charCount = document.getElementById('charCount');
+        const errorMsg = document.getElementById('errorMsg');
+        const apiKey = document.getElementById('apiKey');
+        const apiStatus = document.getElementById('apiStatus');
+        const copyBtn = document.getElementById('copyBtn');
+        const similarPosts = document.getElementById('similarPosts');
+        const similarList = document.getElementById('similarList');
+        const modelSelect = document.getElementById('modelSelect');
+
+        // Mode labels
+        const modeLabels = {
+            rewrite: '開始改寫',
+            review: '開始審閱',
+            analyze: '開始分析'
+        };
+
+        const loadingLabels = {
+            rewrite: '正在用你的靈魂改寫中...',
+            review: '正在審閱風格差異...',
+            analyze: '正在分析寫作特徵...'
+        };
+
+        // Character counter
+        inputText.addEventListener('input', () => {
+            const text = inputText.value;
+            const total = text.length;
+            const chinese = [...text].filter(ch => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch)).length;
+            charCount.textContent = `${total} 字 (中文 ${chinese})`;
+        });
+
+        // API key status
+        apiKey.addEventListener('input', () => {
+            const key = apiKey.value.trim();
+            apiStatus.className = 'api-key-status' + (key.startsWith('sk-ant-') ? ' active' : '');
+        });
+
+        // Load API key from localStorage
+        const savedKey = localStorage.getItem('anthropic_api_key');
+        if (savedKey) {
+            apiKey.value = savedKey;
+            apiStatus.className = 'api-key-status active';
+        }
+
+        apiKey.addEventListener('change', () => {
+            localStorage.setItem('anthropic_api_key', apiKey.value.trim());
+        });
+
+        // Mode switching
+        function setMode(mode, btn) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            submitBtn.textContent = modeLabels[mode];
+        }
+
+        // Process text
+        async function processText() {
+            const text = inputText.value.trim();
+            const key = apiKey.value.trim();
+
+            if (!key) {
+                showError('請先輸入 Anthropic API Key');
+                return;
+            }
+            if (!text) {
+                showError('請輸入要處理的文字');
+                return;
+            }
+
+            // Save API key
+            localStorage.setItem('anthropic_api_key', key);
+
+            // UI state: loading
+            hideError();
+            outputArea.style.display = 'none';
+            loading.style.display = 'flex';
+            loading.querySelector('span').textContent = loadingLabels[currentMode];
+            submitBtn.disabled = true;
+            copyBtn.style.display = 'none';
+            similarPosts.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/process', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: text,
+                        mode: currentMode,
+                        api_key: key,
+                        num_examples: 5,
+                        model: modelSelect.value,
+                    })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || '未知錯誤');
+                }
+
+                const data = await response.json();
+
+                // Show result
+                outputArea.textContent = data.result;
+                outputArea.classList.remove('empty');
+                outputArea.style.display = 'block';
+                copyBtn.style.display = 'block';
+
+                // Show similar posts
+                if (data.similar_posts && data.similar_posts.length > 0) {
+                    similarList.innerHTML = data.similar_posts.map(p =>
+                        `<div class="similar-item">
+                            <span class="score">${p.score}</span>
+                            <span>${p.filename.replace('.txt', '')}: ${p.preview.substring(0, 60)}...</span>
+                        </div>`
+                    ).join('');
+                    similarPosts.style.display = 'block';
+                }
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                loading.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Copy output
+        function copyOutput() {
+            const text = outputArea.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                copyBtn.textContent = '已複製!';
+                setTimeout(() => { copyBtn.textContent = '複製'; }, 2000);
+            });
+        }
+
+        // Error handling
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('show');
+        }
+
+        function hideError() {
+            errorMsg.classList.remove('show');
+        }
+
+        // Profile drawer
+        async function toggleProfile() {
+            const drawer = document.getElementById('profileDrawer');
+            const overlay = document.getElementById('overlay');
+            const isOpen = drawer.classList.contains('open');
+
+            if (isOpen) {
+                drawer.classList.remove('open');
+                overlay.classList.remove('open');
+            } else {
+                drawer.classList.add('open');
+                overlay.classList.add('open');
+
+                if (!profileLoaded) {
+                    try {
+                        const res = await fetch('/api/profile');
+                        const data = await res.json();
+                        document.getElementById('drawerContent').textContent = data.writing_dna;
+                        profileLoaded = true;
+                    } catch (err) {
+                        document.getElementById('drawerContent').textContent = '載入失敗: ' + err.message;
+                    }
+                }
+            }
+        }
+
+        // Keyboard shortcut
+        inputText.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                processText();
+            }
+        });
+    </script>
+</body>
+</html>
